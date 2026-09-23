@@ -75,6 +75,20 @@ name via Law No. 73 of 1947. No dedicated Wikidata entry exists for
 FEI itself (only a specific internal office, Q131883883, unrelated
 to the founding date) — noted transparently as a genuine data gap.
 
+The other 9 entries cite `fei.org.eg` itself, labelled
+`:official-fei-org-eg`: the attachments FEI's own
+[laws page](https://fei.org.eg/en/laws) files under "FEI & chambers"
+(Law No. 70 of 2019 organizing FEI and the industrial chambers, Law
+No. 21 of 1958 on regulating and encouraging industry and its 2017
+amendment, the chamber decisions of 1967, 2015 and 2024, and the
+2025/2029 appointment decision), its
+[LAW5 page](https://fei.org.eg/en/law5/intro) (the Law 5/2015
+local-product preference certificates FEI issues), and its
+[Who we are](https://fei.org.eg/en/aboutus) page (21 member chambers,
+over 104,000 enterprises — a time-varying self-description). Every URL
+was fetched (HTTP 2xx) on 2026-09-24. Personal names that appear in
+the attachments are not persisted.
+
 ## Scope
 
 A **read-only reference/archive** catalog — not an Advisor⊣Governor
@@ -86,7 +100,10 @@ fabricate one.
 
 ## Data
 
-- `src/association/facts.cljc` — the catalog, source of truth.
+- `src/association/facts.kotoba` — the catalog, source of truth.
+- `src/association_facts.kotoba` — the same catalog as a Kotoba
+  module (generated from `data/datascript-tx.edn`); the parity test
+  compares every field of every entry.
 - `schema/association-rule.edn` — DataScript schema.
 - `data/datascript-tx.edn` — derived DataScript tx-data (query this
   alongside other `cloud-itonami`/`etzhayyim` compliance-fact sources via

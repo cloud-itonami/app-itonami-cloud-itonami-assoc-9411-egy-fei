@@ -1,10 +1,10 @@
 (ns association.facts-test
-  (:require [clojure.test :refer [deftest is]]
+  (:require [clojure.test :refer [deftest is testing]]
             [association.facts :as facts]))
 
 (deftest fei-has-spec-basis
   (let [sb (facts/spec-basis "fei")]
-    (is (= 2 (count sb)))
+    (is (= 11 (count sb)))
     (is (every? #(= "9411" (:association-rule/isic %)) sb))
     (is (every? #(= "EGY" (:association-rule/country %)) sb))))
 
@@ -19,6 +19,41 @@
     (is (= ["ibec"] (:missing-associations c)))))
 
 (deftest by-topic-filters
-  (is (= 2 (count (facts/by-topic "fei" :governance))))
+  (is (= 6 (count (facts/by-topic "fei" :governance))))
+  (is (= 2 (count (facts/by-topic "fei" :constitution))))
+  (is (= 4 (count (facts/by-topic "fei" :membership))))
+  (is (= 1 (count (facts/by-topic "fei" :procurement))))
   (is (empty? (facts/by-topic "fei" :labor)))
   (is (empty? (facts/by-topic "ibec" :governance))))
+
+(deftest every-entry-is-individually-addressable
+  ;; A catalog that reused an id would let one entry shadow another under
+  ;; :db.unique/identity, and the count assertions above would not notice.
+  (let [sb (facts/spec-basis "fei")]
+    (is (= (count sb) (count (into #{} (map :association-rule/id sb)))))
+    (is (every? #(re-matches #"fei\.[a-z0-9-]+" (:association-rule/id %)) sb))))
+
+(deftest every-entry-carries-a-source-and-says-whose-it-is
+  ;; The label has to match the host: an :official-fei-org-eg entry that
+  ;; points anywhere but fei.org.eg is a first-party claim nobody made.
+  (doseq [e (facts/spec-basis "fei")]
+    (testing (:association-rule/id e)
+      (is (re-matches #"https://\S+" (:association-rule/url e)))
+      (is (contains? #{:wikipedia-corroborated :official-fei-org-eg}
+                     (:association-rule/url-provenance e)))
+      (is (= ({:wikipedia-corroborated "ar.wikipedia.org"
+               :official-fei-org-eg "fei.org.eg"}
+              (:association-rule/url-provenance e))
+             (second (re-find #"^https://([^/]+)/" (:association-rule/url e)))))
+      (is (seq (:association-rule/topic e)))
+      (is (re-matches #"\d{4}-\d{2}-\d{2}" (:association-rule/retrieved-at e))))))
+
+(deftest the-wikipedia-seeding-is-still-named-as-such
+  ;; fei.org.eg publishes no founding history beyond the 1915 idea, so the
+  ;; two lineage entries remain Wikipedia-sourced. The number is pinned: a
+  ;; later tick that cites Wikipedia for something new has to come here and
+  ;; say so, and one that finds FEI's own history page gets a red test
+  ;; telling it to lower the number.
+  (let [by-prov (frequencies (map :association-rule/url-provenance (facts/spec-basis "fei")))]
+    (is (= 2 (:wikipedia-corroborated by-prov)))
+    (is (= 9 (:official-fei-org-eg by-prov)))))
